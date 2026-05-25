@@ -1,0 +1,17 @@
+Aufgabe 1:
+
+Im Rahmen der Aufgabe wurden die Programme nc_udp und nc_tcp implementiert und getestet. Während der Kommunikation wurde der Netzwerkverkehr mit Wireshark aufgezeichnet und analysiert.
+
+Gemeinsamkeiten:
+Sowohl TCP als auch UDP dienen der Übertragung von Nachrichten zwischen Endpunkten über ein Netzwerk. In beiden Fällen erfolgt die Kommunikation über IP-Adressen und Portnummern. Außerdem konnten die übertragenen Pakete in Wireshark aufgezeichnet und analysiert werden. Beide Programme nutzten dabei das IPv4-Protokoll.
+
+Unterschiede:
+UDP arbeitet verbindungslos. Vor dem Versand von Daten findet kein Verbindungsaufbau statt. Die Daten werden direkt in Form von UDP-Datagrammen übertragen. In der Wireshark-Aufzeichnung waren unmittelbar UDP-Pakete sichtbar, ohne dass zuvor Kontrollpakete zum Verbindungsaufbau übertragen wurden. UDP bietet keine Garantie für die Zustellung, Reihenfolge oder Fehlerkorrektur von Nachrichten.
+
+TCP arbeitet hingegen verbindungsorientiert. Vor der eigentlichen Datenübertragung wird zunächst eine Verbindung aufgebaut. In der Wireshark-Aufzeichnung war der sogenannte Three-Way Handshake sichtbar, bestehend aus den Paketen SYN, SYN/ACK und ACK. Erst nach erfolgreichem Verbindungsaufbau wurden Nutzdaten übertragen. Zusätzlich bestätigt TCP empfangene Datenpakete mittels ACK-Paketen und gewährleistet dadurch eine zuverlässige und geordnete Übertragung.
+
+Bezug auf konkrete Pakete
+
+In der TCP-PCAP-Datei konnten die Pakete [SYN], [SYN, ACK] und [ACK] eindeutig identifiziert werden. Diese zeigen den Aufbau der Verbindung zwischen Client und Server. Anschließend wurden Datenpakete übertragen und bestätigt.
+
+In der UDP-PCAP-Datei wurden die Daten hingegen direkt ohne vorherigen Verbindungsaufbau übertragen. Dort erschienen unmittelbar UDP-Datagramme an Port 4242.
