@@ -1,0 +1,9 @@
+Rechnernetze Uebung 03
+
+Aufgabe 1
+
+Gemeinsameiten:
+Für beide Protokolle muss man IP-Adressen und Ports zur Adressierung benutzen.
+
+Unterschiede:
+Bei TCP sieht man in Wireshark schon vor dem Schicken der ersten Nachricht den Three-Way-Handshake mit [SYN] in Paket 1, [SYN, ACK] in Paket 2 und dann [ACK] in Paket 3. Auch nach dem Schicken kommt immer eine Bestätigungspaket zurück. Bei UDP gibt es keine Bestätigungen.
