@@ -20,7 +20,9 @@ public class Main {
     public static void main(String[] args) throws IOException {
         if (args.length != 2)
             fatal("Usage: \"<netcat> -l <port>\" or \"netcat <ip> <port>\"");
+
         int port = Integer.parseInt(args[1]);
+
         if (args[0].equalsIgnoreCase("-l"))
             listenAndTalk(port);
         else
@@ -33,44 +35,152 @@ public class Main {
     // listenAndTalk
     // ************************************************************************
     private static void listenAndTalk ( int port ) throws IOException  {
+
         DatagramSocket s = new DatagramSocket(port);
-        byte[] buffer = new byte[packetSize];
+
+        Thread receiveThread = new Thread(() -> {
+            try {
+                byte[] buffer = new byte[packetSize];
+
+                while (true) {
+
+                    DatagramPacket p =
+                            new DatagramPacket(buffer,buffer.length);
+
+                    s.receive(p);
+
+                    String line =
+                            new String(buffer,0,p.getLength(),"UTF-8");
+
+                    System.out.println(line);
+                }
+            }
+            catch (IOException e) {
+                System.out.println("IOException");
+            }
+        });
+
+        receiveThread.start();
+
         String line;
-        do {
-            DatagramPacket p = new DatagramPacket(buffer,buffer.length);
+
+        InetAddress address = null;
+        int otherPort = 0;
+
+        while (address == null) {
+            byte[] buffer = new byte[packetSize];
+
+            DatagramPacket p =
+                    new DatagramPacket(buffer,buffer.length);
+
             s.receive(p);
-            line = new String(buffer,0,p.getLength(),"UTF-8");
-            System.out.println(line);
+
+            address = p.getAddress();
+            otherPort = p.getPort();
+
+            String firstMessage =
+                    new String(buffer,0,p.getLength(),"UTF-8");
+
+            System.out.println(firstMessage);
+        }
+
+        do {
+            line = readString();
+
+            byte[] buffer = line.getBytes("UTF-8");
+
+            DatagramPacket p =
+                    new DatagramPacket(
+                            buffer,
+                            buffer.length,
+                            address,
+                            otherPort);
+
+            s.send(p);
+
         } while (!line.equalsIgnoreCase("stop"));
+
         s.close();
     }
 
     // ************************************************************************
     // connectAndTalk
     // ************************************************************************
-    private static void connectAndTalk ( String other_host, int other_port ) throws IOException {
-        InetAddress other_address = InetAddress.getByName(other_host);
+    private static void connectAndTalk(String other_host, int other_port) throws IOException {
+
+        InetAddress defaultAddress = InetAddress.getByName(other_host);
         DatagramSocket s = new DatagramSocket();
-        byte[] buffer = new byte[packetSize];
+
+        // Empfangsthread (bleibt fast gleich)
+        Thread receiveThread = new Thread(() -> {
+            try {
+                byte[] buffer = new byte[packetSize];
+
+                while (true) {
+                    DatagramPacket p = new DatagramPacket(buffer, buffer.length);
+                    s.receive(p);
+
+                    String line = new String(buffer, 0, p.getLength(), "UTF-8");
+                    System.out.println("[RECV] " + line);
+                }
+            } catch (IOException e) {
+                System.out.println("Receive stopped");
+            }
+        });
+
+        receiveThread.start();
+
         String line;
+
         do {
             line = readString();
-            buffer = line.getBytes("UTF-8");
-            DatagramPacket p = new DatagramPacket(buffer,buffer.length,other_address,other_port);
-            s.send(p);
+
+            if (line.startsWith("send ")) {
+
+                String[] parts = line.split(" ", 4);
+
+                if (parts.length < 4) {
+                    System.out.println("Usage: send <ip> <port> <message>");
+                    continue;
+                }
+
+                InetAddress target = InetAddress.getByName(parts[1]);
+                int port = Integer.parseInt(parts[2]);
+                String msg = parts[3];
+
+                byte[] buffer = msg.getBytes("UTF-8");
+
+                DatagramPacket p = new DatagramPacket(
+                        buffer,
+                        buffer.length,
+                        target,
+                        port
+                );
+
+                s.send(p);
+
+            } else {
+                System.out.println("Unknown command. Use: send <ip> <port> <msg>");
+            }
+
         } while (!line.equalsIgnoreCase("stop"));
+
         s.close();
     }
 
     private static String readString () {
+
         BufferedReader br = null;
+
         boolean again = false;
         String input = null;
+
         do {
-            // System.out.print("Input: ");
             try {
                 if (br == null)
-                    br = new BufferedReader(new InputStreamReader(System.in));
+                    br = new BufferedReader(
+                            new InputStreamReader(System.in));
+
                 input = br.readLine();
             }
             catch (Exception e) {
@@ -78,8 +188,7 @@ public class Main {
                 again = true;
             }
         } while (again);
+
         return input;
     }
-
-    private BufferedReader br = null;
 }
