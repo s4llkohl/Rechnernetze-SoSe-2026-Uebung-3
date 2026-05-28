@@ -9,77 +9,123 @@ import java.net.InetAddress;
 
 public class Main {
 
-    private static void fatal ( String comment ) {
+    private static final int PACKET_SIZE = 4096;
+
+    private static void fatal(String comment) {
         System.out.println(comment);
         System.exit(-1);
     }
 
-    // ************************************************************************
-    // MAIN
-    // ************************************************************************
     public static void main(String[] args) throws IOException {
-        if (args.length != 2)
-            fatal("Usage: \"<netcat> -l <port>\" or \"netcat <ip> <port>\"");
-        int port = Integer.parseInt(args[1]);
-        if (args[0].equalsIgnoreCase("-l"))
-            listenAndTalk(port);
-        else
-            connectAndTalk(args[0],port);
+        if (args.length != 1) {
+            fatal("Usage: java oxoo2a.Main <local-port>");
+        }
+
+        int localPort = Integer.parseInt(args[0]);
+
+        DatagramSocket socket = new DatagramSocket(localPort);
+
+        System.out.println("UDP-Chat gestartet auf Port " + localPort);
+        System.out.println("Befehl zum Senden:");
+        System.out.println("send <Ziel-IP-Adresse> <Ziel-Port> <Nachricht>");
+        System.out.println("Beispiel:");
+        System.out.println("send 127.0.0.1 6001 hallo");
+        System.out.println("Mit 'exit' wird das Programm beendet.");
+        System.out.println();
+
+        Thread receiverThread = new Thread(() -> receiveMessages(socket));
+        receiverThread.start();
+
+        sendMessages(socket);
     }
 
-    private static final int packetSize = 4096;
+    private static void receiveMessages(DatagramSocket socket) {
+        byte[] buffer = new byte[PACKET_SIZE];
 
-    // ************************************************************************
-    // listenAndTalk
-    // ************************************************************************
-    private static void listenAndTalk ( int port ) throws IOException  {
-        DatagramSocket s = new DatagramSocket(port);
-        byte[] buffer = new byte[packetSize];
-        String line;
-        do {
-            DatagramPacket p = new DatagramPacket(buffer,buffer.length);
-            s.receive(p);
-            line = new String(buffer,0,p.getLength(),"UTF-8");
-            System.out.println(line);
-        } while (!line.equalsIgnoreCase("stop"));
-        s.close();
-    }
-
-    // ************************************************************************
-    // connectAndTalk
-    // ************************************************************************
-    private static void connectAndTalk ( String other_host, int other_port ) throws IOException {
-        InetAddress other_address = InetAddress.getByName(other_host);
-        DatagramSocket s = new DatagramSocket();
-        byte[] buffer = new byte[packetSize];
-        String line;
-        do {
-            line = readString();
-            buffer = line.getBytes("UTF-8");
-            DatagramPacket p = new DatagramPacket(buffer,buffer.length,other_address,other_port);
-            s.send(p);
-        } while (!line.equalsIgnoreCase("stop"));
-        s.close();
-    }
-
-    private static String readString () {
-        BufferedReader br = null;
-        boolean again = false;
-        String input = null;
-        do {
-            // System.out.print("Input: ");
+        while (!socket.isClosed()) {
             try {
-                if (br == null)
-                    br = new BufferedReader(new InputStreamReader(System.in));
-                input = br.readLine();
+                DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+                socket.receive(packet);
+
+                String message = new String(
+                        packet.getData(),
+                        0,
+                        packet.getLength(),
+                        "UTF-8"
+                );
+
+                String senderIp = packet.getAddress().getHostAddress();
+                int senderPort = packet.getPort();
+
+                System.out.println();
+                System.out.println("Nachricht empfangen!");
+                System.out.println("Von: " + senderIp + ":" + senderPort);
+                System.out.println("Inhalt: " + message);
+                System.out.print("> ");
+            } catch (IOException e) {
+                if (!socket.isClosed()) {
+                    System.out.println("Fehler beim Empfangen: " + e.getMessage());
+                }
             }
-            catch (Exception e) {
-                System.out.printf("Exception: %s\n",e.getMessage());
-                again = true;
-            }
-        } while (again);
-        return input;
+        }
     }
 
-    private BufferedReader br = null;
+    private static void sendMessages(DatagramSocket socket) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+
+        while (!socket.isClosed()) {
+            System.out.print("> ");
+            String input = reader.readLine();
+
+            if (input == null) {
+                continue;
+            }
+
+            if (input.equalsIgnoreCase("exit")) {
+                socket.close();
+                System.out.println("UDP-Chat beendet.");
+                break;
+            }
+
+            if (!input.startsWith("send ")) {
+                System.out.println("Ungültiger Befehl.");
+                System.out.println("Richtig: send <Ziel-IP-Adresse> <Ziel-Port> <Nachricht>");
+                continue;
+            }
+
+            String[] parts = input.split(" ", 4);
+
+            if (parts.length < 4) {
+                System.out.println("Ungültiger Befehl.");
+                System.out.println("Richtig: send <Ziel-IP-Adresse> <Ziel-Port> <Nachricht>");
+                continue;
+            }
+
+            String targetIp = parts[1];
+            int targetPort;
+
+            try {
+                targetPort = Integer.parseInt(parts[2]);
+            } catch (NumberFormatException e) {
+                System.out.println("Der Ziel-Port muss eine Zahl sein.");
+                continue;
+            }
+
+            String message = parts[3];
+
+            InetAddress targetAddress = InetAddress.getByName(targetIp);
+            byte[] data = message.getBytes("UTF-8");
+
+            DatagramPacket packet = new DatagramPacket(
+                    data,
+                    data.length,
+                    targetAddress,
+                    targetPort
+            );
+
+            socket.send(packet);
+
+            System.out.println("Nachricht gesendet an " + targetIp + ":" + targetPort);
+        }
+    }
 }
