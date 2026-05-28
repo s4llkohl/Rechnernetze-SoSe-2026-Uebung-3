@@ -141,3 +141,6 @@ send Sploingus I'm hungry
 Message sent to Sploingus.
 ```
 
+# Aufgabe 5
+Nach der IEEE Definition wird eine 0 durch ein high-low signal und eine 1 durch ein low-high Signal
+repräsentiert. Siehe Grafik `manchester.png`.
