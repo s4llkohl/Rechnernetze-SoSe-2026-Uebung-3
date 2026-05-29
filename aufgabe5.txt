@@ -1,0 +1,5 @@
+Manchester Code:
+
+Aus: 01101001010110 (Aus der Abb)
+
+wird: 0110100110010110011001101001

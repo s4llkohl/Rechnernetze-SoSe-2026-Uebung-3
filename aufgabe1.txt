@@ -1,0 +1,27 @@
+Aufgabe 1 – Wireshark: Vergleich UDP und TCP
+
+
+Gemeinsamkeiten:
+Beide Programme nutzen IP als darunterliegendes Protokoll und adressieren Anwendungen über Port-Nummern. In beiden Captures sind Ethernet-Frames sichtbar, die IP-Pakete als Nutzlast tragen.
+
+
+Unterschiede:
+
+Verbindungsaufbau:
+UDP: kein Handshake – Frame 100 enthält bereits die Nutzdaten.
+TCP: 3-Way-Handshake vor der Datenübertragung (Frame 370: SYN → Frame 371: SYN-ACK → Frame 372: ACK).
+
+Datenübertragung:
+UDP: Frame 100 zeigt das gesendete Datagramm (Port 9999→6000, Len=4), Frame 109 die Server-Antwort (Len=20). Keine ACKs, keine Zustellgarantie.
+TCP: Daten werden mit PSH+ACK gesendet und bestätigt, z.B. Frame 664 (Client sendet „register David") → Frame 665 (ACK) → Frame 666 (Server-Antwort) → Frame 667 (ACK).
+
+Verbindungsabbau:
+UDP: keiner – nach Frame 416 passiert nichts.
+TCP: FIN-Austausch in 4 Schritten (Frames 752–755).
+
+Header-Overhead:
+UDP: 8 Byte – Frame 100: 46 Byte gesamt, 4 Byte Nutzdaten.
+TCP: mind. 20 Byte, hier 32 Byte mit Timestamps – Frame 370: 78 Byte bei 0 Byte Nutzdaten.
+
+
+UDP ist schneller und schlanker, bietet aber keine Zustellgarantie. TCP garantiert zuverlässige, geordnete Übertragung auf Kosten von mehr Overhead.
